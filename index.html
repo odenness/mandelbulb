@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mandelbulb</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    canvas { display: block; }
+
+    #loading {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #000;
+      color: #fff;
+      font-size: 1.4rem;
+      letter-spacing: 0.15em;
+      z-index: 100;
+      transition: opacity 0.6s;
+    }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+
+    #ui {
+      position: fixed;
+      top: 16px; right: 16px;
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #ddd;
+      font-size: 0.78rem;
+      min-width: 210px;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+    #ui h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+    .row { margin-bottom: 10px; }
+    .row label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .row label span { color: #aaa; }
+    input[type=range] {
+      width: 100%;
+      accent-color: #7ec8e3;
+    }
+    select {
+      width: 100%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #ddd;
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 0.78rem;
+    }
+    #hint {
+      position: fixed;
+      bottom: 14px; left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.35);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+  <!-- Import map for Three.js ES modules from CDN -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+<div id="loading">Loading Mandelbulb&hellip;</div>
+
+<!-- UI Panel -->
+<div id="ui">
+  <h2>⬡ Mandelbulb</h2>
+
+  <div class="row">
+    <label>Power <span id="powerVal">8</span></label>
+    <input type="range" id="power" min="2" max="12" step="0.5" value="8" />
+  </div>
+
+  <div class="row">
+    <label>Iterations <span id="iterVal">6</span></label>
+    <input type="range" id="iters" min="2" max="12" step="1" value="6" />
+  </div>
+
+  <div class="row">
+    <label>Ray steps <span id="stepsVal">80</span></label>
+    <input type="range" id="steps" min="30" max="150" step="5" value="80" />
+  </div>
+
+  <div class="row">
+    <label style="margin-bottom:5px">Colour palette</label>
+    <select id="palette">
+      <option value="0">Cosmic Blue</option>
+      <option value="1">Lava</option>
+      <option value="2">Emerald</option>
+      <option value="3">Gold</option>
+      <option value="4">Ice</option>
+    </select>
+  </div>
+</div>
+
+<div id="hint">Drag to rotate &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─── Vertex shader (full-screen quad) ─────────────────────────────────────────
+const vertexShader = /* glsl */`
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+// ─── Fragment shader (ray marching Mandelbulb) ────────────────────────────────
+const fragmentShader = /* glsl */`
+precision highp float;
+
+varying vec2 vUv;
+
+uniform vec2  uResolution;
+uniform vec3  uCameraPos;
+uniform vec3  uCameraTarget;
+uniform float uTime;
+uniform float uPower;
+uniform int   uIters;
+uniform int   uMaxSteps;
+uniform int   uPalette;
+
+// ── Palette ──────────────────────────────────────────────────────────────────
+vec3 palette(float t) {
+  // 5 palettes chosen by uPalette
+  vec3 a, b, c, d;
+  if (uPalette == 0) { // Cosmic Blue
+    a = vec3(0.5, 0.5, 0.5); b = vec3(0.5, 0.5, 0.5);
+    c = vec3(1.0, 1.0, 1.0); d = vec3(0.00, 0.33, 0.67);
+  } else if (uPalette == 1) { // Lava
+    a = vec3(0.5, 0.2, 0.0); b = vec3(0.5, 0.4, 0.1);
+    c = vec3(1.0, 0.7, 0.4); d = vec3(0.00, 0.15, 0.20);
+  } else if (uPalette == 2) { // Emerald
+    a = vec3(0.0, 0.4, 0.2); b = vec3(0.3, 0.5, 0.3);
+    c = vec3(0.7, 1.0, 0.6); d = vec3(0.10, 0.25, 0.60);
+  } else if (uPalette == 3) { // Gold
+    a = vec3(0.5, 0.4, 0.1); b = vec3(0.5, 0.4, 0.2);
+    c = vec3(1.0, 0.9, 0.5); d = vec3(0.00, 0.10, 0.30);
+  } else { // Ice
+    a = vec3(0.6, 0.8, 1.0); b = vec3(0.2, 0.4, 0.6);
+    c = vec3(1.0, 1.0, 1.0); d = vec3(0.50, 0.70, 0.90);
+  }
+  return a + b * cos(6.28318 * (c * t + d));
+}
+
+// ── Mandelbulb SDF ───────────────────────────────────────────────────────────
+vec2 mandelbulbDE(vec3 pos) {
+  vec3 z = pos;
+  float dr = 1.0;
+  float r  = 0.0;
+  float trap = 1e10; // orbit trap for colouring
+
+  for (int i = 0; i < 12; i++) {
+    if (i >= uIters) break;
+
+    r = length(z);
+    if (r > 2.0) break;
+
+    // Convert to polar
+    float theta = acos(z.z / r);
+    float phi   = atan(z.y, z.x);
+    dr = pow(r, uPower - 1.0) * uPower * dr + 1.0;
+
+    // Scale and rotate
+    float zr = pow(r, uPower);
+    theta *= uPower;
+    phi   *= uPower;
+
+    // Back to cartesian
+    z = zr * vec3(
+      sin(theta) * cos(phi),
+      sin(theta) * sin(phi),
+      cos(theta)
+    ) + pos;
+
+    trap = min(trap, dot(z, z));
+  }
+  // distance estimate, orbit trap colour index
+  return vec2(0.5 * log(r) * r / dr, trap);
+}
+
+float mapDist(vec3 p) { return mandelbulbDE(p).x; }
+
+// ── Normal estimation (central differences) ──────────────────────────────────
+vec3 calcNormal(vec3 p) {
+  const float h = 0.0005;
+  return normalize(vec3(
+    mapDist(p + vec3(h,0,0)) - mapDist(p - vec3(h,0,0)),
+    mapDist(p + vec3(0,h,0)) - mapDist(p - vec3(0,h,0)),
+    mapDist(p + vec3(0,0,h)) - mapDist(p - vec3(0,0,h))
+  ));
+}
+
+// ── Ambient occlusion (cone-marched) ─────────────────────────────────────────
+float calcAO(vec3 pos, vec3 nor) {
+  float occ = 0.0, sca = 1.0;
+  for (int i = 0; i < 5; i++) {
+    float h = 0.01 + 0.12 * float(i) / 4.0;
+    float d = mapDist(pos + h * nor);
+    occ += (h - d) * sca;
+    sca *= 0.85;
+  }
+  return clamp(1.0 - 3.0 * occ, 0.0, 1.0);
+}
+
+// ── Soft shadow ───────────────────────────────────────────────────────────────
+float softShadow(vec3 ro, vec3 rd, float mint, float tmax) {
+  float res = 1.0;
+  float t = mint;
+  for (int i = 0; i < 16; i++) {
+    float h = mapDist(ro + rd * t);
+    res = min(res, 8.0 * h / t);
+    t += clamp(h, 0.02, 0.10);
+    if (h < 0.001 || t > tmax) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+// ── Ray march ─────────────────────────────────────────────────────────────────
+vec4 raymarch(vec3 ro, vec3 rd) {
+  float t = 0.0;
+  float trap = 0.0;
+  for (int i = 0; i < 150; i++) {
+    if (i >= uMaxSteps) break;
+    vec3 p = ro + rd * t;
+    vec2 res = mandelbulbDE(p);
+    float d = res.x;
+    trap = res.y;
+    if (d < 0.0005 * t) return vec4(t, trap, 0.0, 1.0); // hit
+    if (t > 4.0) break;
+    t += d * 0.5;
+  }
+  return vec4(-1.0); // miss
+}
+
+// ── Camera matrix ─────────────────────────────────────────────────────────────
+mat3 lookAt(vec3 ro, vec3 ta, float roll) {
+  vec3 w = normalize(ta - ro);
+  vec3 u = normalize(cross(w, vec3(sin(roll), cos(roll), 0.0)));
+  vec3 v = cross(u, w);
+  return mat3(u, v, w);
+}
+
+void main() {
+  vec2 uv = (vUv * 2.0 - 1.0) * vec2(uResolution.x / uResolution.y, 1.0);
+
+  vec3 ro = uCameraPos;
+  vec3 ta = uCameraTarget;
+  mat3 cam = lookAt(ro, ta, 0.0);
+  vec3 rd = cam * normalize(vec3(uv, 1.8));
+
+  // Sky / background
+  vec3 col = mix(
+    vec3(0.02, 0.02, 0.06),
+    vec3(0.05, 0.05, 0.15),
+    vUv.y
+  );
+
+  vec4 hit = raymarch(ro, rd);
+
+  if (hit.w > 0.5) {
+    float t    = hit.x;
+    float trap = hit.y;
+    vec3  p    = ro + rd * t;
+    vec3  nor  = calcNormal(p);
+
+    // Lighting
+    vec3 lig1 = normalize(vec3(0.7, 0.9, 0.5));
+    vec3 lig2 = normalize(vec3(-0.8, 0.3, -0.4));
+
+    float dif1 = clamp(dot(nor, lig1), 0.0, 1.0);
+    float dif2 = clamp(dot(nor, lig2), 0.0, 1.0) * 0.4;
+    float amb  = 0.15;
+    float ao   = calcAO(p, nor);
+    float sha  = softShadow(p, lig1, 0.02, 2.0);
+
+    float spec = pow(clamp(dot(reflect(-lig1, nor), -rd), 0.0, 1.0), 32.0) * 0.5;
+
+    // Surface colour from orbit trap
+    float colT = clamp(sqrt(trap) * 1.2, 0.0, 1.0);
+    vec3 surfCol = palette(colT);
+
+    col  = surfCol * (amb * ao + dif1 * sha + dif2) + vec3(spec);
+    col  = mix(col, col * ao, 0.4);
+
+    // Depth fog
+    float fog = exp(-t * 0.3);
+    col = mix(vec3(0.02, 0.02, 0.06), col, fog);
+  }
+
+  // Gamma correction
+  col = pow(clamp(col, 0.0, 1.0), vec3(0.4545));
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+// ─── Three.js setup ───────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
+camera.position.set(0, 0, 2.8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance   = 1.2;
+controls.maxDistance   = 6.0;
+controls.target.set(0, 0, 0);
+
+// Uniforms
+const uniforms = {
+  uResolution:   { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+  uCameraPos:    { value: camera.position.clone() },
+  uCameraTarget: { value: new THREE.Vector3(0, 0, 0) },
+  uTime:         { value: 0.0 },
+  uPower:        { value: 8.0 },
+  uIters:        { value: 6 },
+  uMaxSteps:     { value: 80 },
+  uPalette:      { value: 0 },
+};
+
+// Full-screen quad
+const geometry = new THREE.PlaneGeometry(2, 2);
+const material = new THREE.ShaderMaterial({
+  vertexShader,
+  fragmentShader,
+  uniforms,
+  depthTest: false,
+  depthWrite: false,
+});
+scene.add(new THREE.Mesh(geometry, material));
+
+// ─── UI bindings ─────────────────────────────────────────────────────────────
+function bindSlider(id, valId, uniform, parse = parseFloat) {
+  const el = document.getElementById(id);
+  const vl = document.getElementById(valId);
+  el.addEventListener('input', () => {
+    const v = parse(el.value);
+    uniforms[uniform].value = v;
+    vl.textContent = el.value;
+  });
+}
+bindSlider('power',  'powerVal', 'uPower');
+bindSlider('iters',  'iterVal',  'uIters',  parseInt);
+bindSlider('steps',  'stepsVal', 'uMaxSteps', parseInt);
+
+document.getElementById('palette').addEventListener('change', e => {
+  uniforms.uPalette.value = parseInt(e.target.value);
+});
+
+// ─── Resize ───────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+
+  uniforms.uTime.value         = clock.getElapsedTime();
+  uniforms.uCameraPos.value.copy(camera.position);
+  uniforms.uCameraTarget.value.copy(controls.target);
+
+  renderer.render(scene, camera);
+}
+
+// Hide loading overlay on first frame
+let firstFrame = true;
+function start() {
+  requestAnimationFrame(start);
+  controls.update();
+  uniforms.uTime.value         = clock.getElapsedTime();
+  uniforms.uCameraPos.value.copy(camera.position);
+  uniforms.uCameraTarget.value.copy(controls.target);
+  renderer.render(scene, camera);
+
+  if (firstFrame) {
+    firstFrame = false;
+    const loading = document.getElementById('loading');
+    loading.classList.add('hidden');
+    setTimeout(() => loading.remove(), 700);
+    // Switch to normal animate loop
+    cancelAnimationFrame(startHandle);
+    animate();
+  }
+}
+let startHandle = requestAnimationFrame(start);
+</script>
+</body>
+</html>
