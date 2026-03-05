@@ -8,15 +8,13 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: #000; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; }
     canvas { display: block; }
-    #loading {
-      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: #000; color: #fff; font-size: 1.4rem; letter-spacing: 0.15em; z-index: 100; transition: opacity 0.6s;
-    }
+    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #000; color: #fff; font-size: 1.4rem; letter-spacing: 0.15em; z-index: 100; transition: opacity 0.6s; }
     #loading.hidden { opacity: 0; pointer-events: none; }
     #ui {
       position: fixed; top: 16px; right: 16px;
-      background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 10px; padding: 14px 18px; color: #ddd; font-size: 0.78rem; width: 236px;
+      background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px;
+      padding: 14px 18px; color: #ddd; font-size: 0.78rem; width: 236px;
       max-height: calc(100vh - 32px); overflow-y: auto;
       backdrop-filter: blur(6px); z-index: 10;
       scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
@@ -41,17 +39,16 @@
     button.active { background: rgba(126,200,227,0.25); border-color: #7ec8e3; color: #7ec8e3; }
     .quality-row { display: flex; gap: 5px; margin-bottom: 8px; }
     .quality-row button { font-size: 0.72rem; padding: 4px 2px; }
-    .info-row { font-size: 0.7rem; color: rgba(255,255,255,0.4); margin-bottom: 6px; }
     #samplesDisplay { font-size: 0.7rem; color: rgba(126,200,227,0.7); margin-bottom: 6px; min-height: 14px; }
     .keys { font-size: 0.67rem; color: rgba(255,255,255,0.28); line-height: 1.7; margin-top: 4px; }
-    #toast {
-      position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+    #toast { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%);
       background: rgba(0,0,0,0.85); color: #fff; padding: 8px 18px; border-radius: 20px;
-      font-size: 0.8rem; letter-spacing: 0.05em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200;
-    }
+      font-size: 0.8rem; letter-spacing: 0.05em; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200; }
     #toast.show { opacity: 1; }
     #hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
       color: rgba(255,255,255,0.28); font-size: 0.7rem; letter-spacing: 0.06em; pointer-events: none; z-index: 10; }
+    /* VR button override so it doesn't clash */
+    #VRButton { bottom: 50px !important; }
   </style>
   <script type="importmap">
   {
@@ -84,11 +81,31 @@
   <div class="row"><label>Ray steps <span id="stepsVal">80</span></label>
     <input type="range" id="steps" min="30" max="180" step="5" value="80" /></div>
 
+  <div class="sec">Fractal Type</div>
+  <div class="row" style="margin-bottom:6px"><label style="margin-bottom:4px">Mode</label>
+    <select id="fractalMode">
+      <option value="0">Mandelbulb</option>
+      <option value="1">Menger Sponge</option>
+      <option value="2">Julia Bulb</option>
+      <option value="3">Mandelbulb &times; Menger</option>
+      <option value="4">Mandelbulb &times; Julia</option>
+    </select></div>
+  <div class="sub" id="fractalBlendSub">
+    <div class="row"><label>Blend <span id="fractalBlendVal">0.5</span></label>
+      <input type="range" id="fractalBlend" min="0" max="1" step="0.02" value="0.5" /></div>
+  </div>
+  <div class="sub hidden" id="juliaSub">
+    <div class="row"><label>Julia X <span id="juliaCxVal">0.0</span></label>
+      <input type="range" id="juliaCx" min="-1.5" max="1.5" step="0.01" value="0.0" /></div>
+    <div class="row"><label>Julia Y <span id="juliaCyVal">0.0</span></label>
+      <input type="range" id="juliaCy" min="-1.5" max="1.5" step="0.01" value="0.0" /></div>
+    <div class="row"><label>Julia Z <span id="juliaCzVal">0.38</span></label>
+      <input type="range" id="juliaCz" min="-1.5" max="1.5" step="0.01" value="0.38" /></div>
+  </div>
+
   <div class="sec">Render Quality</div>
   <div class="quality-row">
-    <button id="qLow">Low</button>
-    <button id="qMed" class="active">Medium</button>
-    <button id="qHigh">High</button>
+    <button id="qLow">Low</button><button id="qMed" class="active">Medium</button><button id="qHigh">High</button>
   </div>
 
   <div class="sec">Bloom</div>
@@ -113,12 +130,21 @@
       <input type="range" id="glowStr" min="1" max="30" step="0.5" value="8" /></div>
     <div class="row" style="margin-bottom:5px"><label style="margin-bottom:4px">Colour</label>
       <select id="glowColor">
-        <option value="0">Warm amber</option>
-        <option value="1">Cyan</option>
-        <option value="2">Purple</option>
-        <option value="3">White</option>
-        <option value="4">Match palette</option>
-      </select></div>
+        <option value="0">Warm amber</option><option value="1">Cyan</option>
+        <option value="2">Purple</option><option value="3">White</option></select></div>
+  </div>
+
+  <div class="sec">Atmosphere</div>
+  <label class="toggle-row"><input type="checkbox" id="fogEnable" /> Volumetric fog</label>
+  <div class="sub hidden" id="fogSub">
+    <div class="row"><label>Density <span id="fogDensVal">3</span></label>
+      <input type="range" id="fogDens" min="0.5" max="10" step="0.5" value="3" /></div>
+    <div class="row"><label>Steps <span id="fogStepsVal">8</span></label>
+      <input type="range" id="fogStepsEl" min="4" max="12" step="1" value="8" /></div>
+    <div class="row" style="margin-bottom:5px"><label style="margin-bottom:4px">Colour</label>
+      <select id="fogColor">
+        <option value="0">Nebula blue</option><option value="1">Warm amber</option>
+        <option value="2">Emerald</option><option value="3">White mist</option></select></div>
   </div>
 
   <div class="sec">View</div>
@@ -142,7 +168,7 @@
   <label class="toggle-row"><input type="checkbox" id="clipEnable" /> Cross-section</label>
   <div class="sub hidden" id="clipSub">
     <div class="row" style="margin-bottom:6px"><label style="margin-bottom:4px">Axis</label>
-      <select id="clipAxis"><option value="0">X axis</option><option value="1">Y axis</option><option value="2">Z axis</option></select></div>
+      <select id="clipAxis"><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select></div>
     <div class="row"><label>Position <span id="clipPosVal">0.0</span></label>
       <input type="range" id="clipPos" min="-1.2" max="1.2" step="0.05" value="0.0" /></div>
   </div>
@@ -166,194 +192,227 @@ import { EffectComposer }  from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass }      from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass }      from 'three/addons/postprocessing/OutputPass.js';
+import { VRButton }        from 'three/addons/webxr/VRButton.js';
 
 // ── Vertex shader ──────────────────────────────────────────────────────────────
-const vertexShader = /* glsl */`
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
-`;
+const VS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
 
 // ── Fragment shader ────────────────────────────────────────────────────────────
-const fragmentShader = /* glsl */`
+const FS = /* glsl */`
 precision highp float;
 varying vec2 vUv;
-uniform vec2  uResolution;
-uniform vec3  uCameraPos;
-uniform vec3  uCameraTarget;
-uniform float uTime;
-uniform float uPower;
-uniform int   uIters;
-uniform int   uMaxSteps;
-uniform int   uPalette;
-uniform vec2  uJitter;
-// animate-power
-uniform int   uAnimatePower;
-uniform float uAnimSpeed;
-uniform float uPowerMin;
-uniform float uPowerMax;
-// cross-section
-uniform int   uClipEnable;
-uniform int   uClipAxis;
-uniform float uClipPos;
-// stars
-uniform int   uStarsEnabled;
-uniform float uStarDensity;
-// interior glow (w2)
-uniform int   uGlowEnable;
-uniform float uGlowStrength;
-uniform vec3  uGlowColor;
+uniform vec2  uResolution; uniform vec3  uCameraPos; uniform vec3  uCameraTarget;
+uniform float uTime;       uniform float uPower;     uniform int   uIters;
+uniform int   uMaxSteps;   uniform int   uPalette;   uniform vec2  uJitter;
+uniform int   uAnimatePower; uniform float uAnimSpeed; uniform float uPowerMin; uniform float uPowerMax;
+uniform int   uClipEnable;   uniform int   uClipAxis;  uniform float uClipPos;
+uniform int   uStarsEnabled; uniform float uStarDensity;
+uniform int   uGlowEnable;   uniform float uGlowStrength; uniform vec3 uGlowColor;
+// w3-hybrid-fractal
+uniform int   uFractalMode;  uniform float uFractalBlend; uniform vec3 uJuliaC;
+// w3-volumetric-fog
+uniform int   uFogEnable;    uniform float uFogDensity; uniform int uFogSteps; uniform vec3 uFogColor;
 
 float hash21(vec2 p){p=fract(p*vec2(127.34,311.21));p+=dot(p,p+41.32);return fract(p.x*p.y);}
 
 vec3 stars(vec3 rd){
   if(uStarsEnabled==0)return vec3(0.0);
-  float scale=18.0+uStarDensity*12.0;
-  vec2 uv=vec2(atan(rd.z,rd.x),asin(clamp(rd.y,-1.0,1.0)))*scale;
+  float sc=18.0+uStarDensity*12.0;
+  vec2 uv=vec2(atan(rd.z,rd.x),asin(clamp(rd.y,-1.0,1.0)))*sc;
   vec2 cell=floor(uv); vec2 fr=fract(uv)-0.5;
-  float h=hash21(cell); float thresh=mix(0.97,0.80,uStarDensity);
-  if(h<thresh)return vec3(0.0);
+  float h=hash21(cell);
+  if(h<mix(0.97,0.80,uStarDensity))return vec3(0.0);
   float sz=(1.0-h)*0.35+0.04;
-  float spot=1.0-smoothstep(sz,sz*2.5,length(fr));
-  float bright=hash21(cell+13.7)*0.7+0.3;
-  vec3 tint=vec3(0.8+0.2*hash21(cell+7.1),0.8+0.2*hash21(cell+3.3),0.8+0.2*hash21(cell+1.9));
-  return tint*spot*bright*0.9;
+  float sp=1.0-smoothstep(sz,sz*2.5,length(fr));
+  float br=hash21(cell+13.7)*0.7+0.3;
+  return vec3(0.8+0.2*hash21(cell+7.1),0.8+0.2*hash21(cell+3.3),0.8+0.2*hash21(cell+1.9))*sp*br*0.9;
 }
 
-vec3 palette(float t){
+vec3 pal(float t){
   vec3 a,b,c,d;
   if(uPalette==0){a=vec3(.5,.5,.5);b=vec3(.5,.5,.5);c=vec3(1,1,1);d=vec3(0,.33,.67);}
-  else if(uPalette==1){a=vec3(.5,.2,0);b=vec3(.5,.4,.1);c=vec3(1,.7,.4);d=vec3(0,.15,.20);}
+  else if(uPalette==1){a=vec3(.5,.2,0);b=vec3(.5,.4,.1);c=vec3(1,.7,.4);d=vec3(0,.15,.2);}
   else if(uPalette==2){a=vec3(0,.4,.2);b=vec3(.3,.5,.3);c=vec3(.7,1,.6);d=vec3(.1,.25,.6);}
   else if(uPalette==3){a=vec3(.5,.4,.1);b=vec3(.5,.4,.2);c=vec3(1,.9,.5);d=vec3(0,.1,.3);}
   else{a=vec3(.6,.8,1);b=vec3(.2,.4,.6);c=vec3(1,1,1);d=vec3(.5,.7,.9);}
   return a+b*cos(6.28318*(c*t+d));
 }
 
-// Returns (dist, orbitTrap, minApproach)
-vec3 mandelbulbDE(vec3 pos, float pw){
-  vec3 z=pos; float dr=1.0,r=0.0,trap=1e10,minD=1e10;
+// ── Fractal SDFs ──────────────────────────────────────────────────────────────
+vec2 mandelbulbDE(vec3 pos,float pw){
+  vec3 z=pos; float dr=1.0,r=0.0,trap=1e10;
   for(int i=0;i<12;i++){
     if(i>=uIters)break;
     r=length(z); if(r>2.0)break;
-    float theta=acos(z.z/r), phi=atan(z.y,z.x);
+    float theta=acos(z.z/r),phi=atan(z.y,z.x);
     dr=pow(r,pw-1.0)*pw*dr+1.0;
     float zr=pow(r,pw); theta*=pw; phi*=pw;
     z=zr*vec3(sin(theta)*cos(phi),sin(theta)*sin(phi),cos(theta))+pos;
     trap=min(trap,dot(z,z));
   }
-  float dist=0.5*log(r)*r/dr;
-  return vec3(dist,trap,0.0);
+  return vec2(0.5*log(r)*r/dr,trap);
 }
 
-float mapDist(vec3 p,float pw){return mandelbulbDE(p,pw).x;}
+vec2 juliaBulbDE(vec3 pos,float pw){
+  vec3 z=pos; float dr=1.0,r=0.0,trap=1e10;
+  for(int i=0;i<12;i++){
+    if(i>=uIters)break;
+    r=length(z); if(r>2.0)break;
+    float theta=acos(z.z/r),phi=atan(z.y,z.x);
+    dr=pow(r,pw-1.0)*pw*dr+1.0;
+    float zr=pow(r,pw); theta*=pw; phi*=pw;
+    z=zr*vec3(sin(theta)*cos(phi),sin(theta)*sin(phi),cos(theta))+uJuliaC;
+    trap=min(trap,dot(z,z));
+  }
+  return vec2(0.5*log(r)*r/dr,trap);
+}
+
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0);}
+
+float mengerSDF(vec3 p){
+  float d=sdBox(p,vec3(1.0)),s=1.0;
+  for(int m=0;m<4;m++){
+    vec3 a=mod(p*s,2.0)-1.0; s*=3.0;
+    vec3 rv=1.0-3.0*abs(a);
+    float c=(min(max(rv.x,rv.y),min(max(rv.y,rv.z),max(rv.x,rv.z)))-1.0)/s;
+    d=max(d,c);
+  }
+  return d;
+}
+
+// Main fractal dispatcher — returns (dist, orbitTrap)
+vec2 fractalDE(vec3 pos,float pw){
+  if(uFractalMode==0) return mandelbulbDE(pos,pw);
+  if(uFractalMode==1) return vec2(mengerSDF(pos),0.5);
+  if(uFractalMode==2) return juliaBulbDE(pos,pw);
+  if(uFractalMode==3){
+    vec2 mb=mandelbulbDE(pos,pw);
+    float mg=mengerSDF(pos);
+    return vec2(mix(mb.x,mg,uFractalBlend),mb.y);
+  }
+  // mode 4: Mandelbulb x Julia
+  vec2 mb=mandelbulbDE(pos,pw), ju=juliaBulbDE(pos,pw);
+  return vec2(mix(mb.x,ju.x,uFractalBlend),mix(mb.y,ju.y,uFractalBlend));
+}
+
+float fractalDist(vec3 p,float pw){ return fractalDE(p,pw).x; }
 
 vec3 calcNormal(vec3 p,float pw){
   const float h=0.0005;
   return normalize(vec3(
-    mapDist(p+vec3(h,0,0),pw)-mapDist(p-vec3(h,0,0),pw),
-    mapDist(p+vec3(0,h,0),pw)-mapDist(p-vec3(0,h,0),pw),
-    mapDist(p+vec3(0,0,h),pw)-mapDist(p-vec3(0,0,h),pw)));
+    fractalDist(p+vec3(h,0,0),pw)-fractalDist(p-vec3(h,0,0),pw),
+    fractalDist(p+vec3(0,h,0),pw)-fractalDist(p-vec3(0,h,0),pw),
+    fractalDist(p+vec3(0,0,h),pw)-fractalDist(p-vec3(0,0,h),pw)));
 }
 
 float calcAO(vec3 pos,vec3 nor,float pw){
   float occ=0.0,sca=1.0;
-  for(int i=0;i<5;i++){float h=0.01+0.12*float(i)/4.0;float d=mapDist(pos+h*nor,pw);occ+=(h-d)*sca;sca*=0.85;}
+  for(int i=0;i<5;i++){float h=0.01+0.12*float(i)/4.0;float d=fractalDist(pos+h*nor,pw);occ+=(h-d)*sca;sca*=0.85;}
   return clamp(1.0-3.0*occ,0.0,1.0);
 }
 
 float softShadow(vec3 ro,vec3 rd,float mint,float tmax,float pw){
   float res=1.0,t=mint;
-  for(int i=0;i<16;i++){float h=mapDist(ro+rd*t,pw);res=min(res,8.0*h/t);t+=clamp(h,0.02,0.10);if(h<0.001||t>tmax)break;}
+  for(int i=0;i<16;i++){float h=fractalDist(ro+rd*t,pw);res=min(res,8.0*h/t);t+=clamp(h,0.02,0.1);if(h<0.001||t>tmax)break;}
   return clamp(res,0.0,1.0);
 }
 
-// Returns vec4(t, orbitTrap, minApproach, hitFlag)
 vec4 raymarch(vec3 ro,vec3 rd,float pw){
-  float t=0.0,trap=0.0,minApproach=1e10;
+  float t=0.0,trap=0.0,minA=1e10;
   for(int i=0;i<150;i++){
     if(i>=uMaxSteps)break;
     vec3 p=ro+rd*t;
-    if(uClipEnable!=0){
-      float cc;
-      if(uClipAxis==0)cc=p.x; else if(uClipAxis==1)cc=p.y; else cc=p.z;
-      if(cc<uClipPos){t+=0.025;continue;}
-    }
-    vec3 res=mandelbulbDE(p,pw);
+    if(uClipEnable!=0){float cc;if(uClipAxis==0)cc=p.x;else if(uClipAxis==1)cc=p.y;else cc=p.z;if(cc<uClipPos){t+=0.025;continue;}}
+    vec2 res=fractalDE(p,pw);
     float d=res.x; trap=res.y;
-    minApproach=min(minApproach,abs(d));
-    if(d<0.0005*t)return vec4(t,trap,minApproach,1.0);
+    minA=min(minA,abs(d));
+    if(d<0.0005*t)return vec4(t,trap,minA,1.0);
     if(t>4.0)break;
     t+=d*0.5;
   }
-  return vec4(-1.0,0.0,minApproach,0.0);
+  return vec4(-1.0,0.0,minA,0.0);
 }
 
-mat3 lookAt(vec3 ro,vec3 ta,float roll){
-  vec3 w=normalize(ta-ro);
-  vec3 u=normalize(cross(w,vec3(sin(roll),cos(roll),0.0)));
+// w3-volumetric-fog: march through bounding sphere sampling density
+vec3 volumetricFog(vec3 ro,vec3 rd,float pw,float hitT){
+  float b=dot(ro,rd),c=dot(ro,ro)-1.69;
+  float disc=b*b-c;
+  if(disc<0.0)return vec3(0.0);
+  float sq=sqrt(disc);
+  float t0=max(0.0,-b-sq);
+  float t1=hitT>0.0?min(-b+sq,hitT):-b+sq;
+  if(t0>=t1)return vec3(0.0);
+  vec3 accum=vec3(0.0);
+  float transmit=1.0;
+  float dt=(t1-t0)/float(uFogSteps+1);
+  for(int i=0;i<12;i++){
+    if(i>=uFogSteps)break;
+    vec3 p=ro+rd*(t0+float(i)*dt);
+    float d=fractalDist(p,pw);
+    float dens=exp(-max(d,0.0)*uFogDensity*10.0)*0.12;
+    accum+=transmit*dens*dt*uFogColor;
+    transmit*=exp(-dens*dt*3.0);
+    if(transmit<0.02)break;
+  }
+  return accum;
+}
+
+mat3 lookAt(vec3 ro,vec3 ta){
+  vec3 w=normalize(ta-ro),u=normalize(cross(w,vec3(0,1,0)));
   return mat3(u,cross(u,w),w);
 }
 
 void main(){
-  float pw=uAnimatePower!=0
-    ? uPowerMin+(uPowerMax-uPowerMin)*(0.5+0.5*sin(uTime*uAnimSpeed))
-    : uPower;
-
+  float pw=uAnimatePower!=0?uPowerMin+(uPowerMax-uPowerMin)*(0.5+0.5*sin(uTime*uAnimSpeed)):uPower;
   vec2 uv=(vUv*2.0-1.0)*vec2(uResolution.x/uResolution.y,1.0);
-  uv+=uJitter*(2.0/uResolution); // sub-pixel jitter for TAA
-
-  vec3 ro=uCameraPos, ta=uCameraTarget;
-  mat3 cam=lookAt(ro,ta,0.0);
+  uv+=uJitter*(2.0/uResolution);
+  vec3 ro=uCameraPos,ta=uCameraTarget;
+  mat3 cam=lookAt(ro,ta);
   vec3 rd=cam*normalize(vec3(uv,1.8));
-
-  vec3 col=mix(vec3(0.01,0.01,0.04),vec3(0.04,0.04,0.12),vUv.y);
-  col+=stars(rd);
-
+  vec3 col=mix(vec3(0.01,0.01,0.04),vec3(0.04,0.04,0.12),vUv.y)+stars(rd);
   vec4 hit=raymarch(ro,rd,pw);
-  float minApproach=hit.z;
-
+  float minA=hit.z;
   if(hit.w>0.5){
-    float t=hit.x, trap=hit.y;
-    vec3 p=ro+rd*t, nor=calcNormal(p,pw);
-    vec3 lig1=normalize(vec3(0.7,0.9,0.5)), lig2=normalize(vec3(-0.8,0.3,-0.4));
-    float dif1=clamp(dot(nor,lig1),0.0,1.0);
-    float dif2=clamp(dot(nor,lig2),0.0,1.0)*0.4;
-    float ao=calcAO(p,nor,pw);
-    float sha=softShadow(p,lig1,0.02,2.0,pw);
-    float spec=pow(clamp(dot(reflect(-lig1,nor),-rd),0.0,1.0),32.0)*0.5;
-    float colT=clamp(sqrt(trap)*1.2,0.0,1.0);
-    col=palette(colT)*(0.15*ao+dif1*sha+dif2)+vec3(spec);
+    float t=hit.x,trap=hit.y;
+    vec3 p=ro+rd*t,nor=calcNormal(p,pw);
+    vec3 l1=normalize(vec3(0.7,0.9,0.5)),l2=normalize(vec3(-0.8,0.3,-0.4));
+    float d1=clamp(dot(nor,l1),0.0,1.0),d2=clamp(dot(nor,l2),0.0,1.0)*0.4;
+    float ao=calcAO(p,nor,pw),sha=softShadow(p,l1,0.02,2.0,pw);
+    float sp=pow(clamp(dot(reflect(-l1,nor),-rd),0.0,1.0),32.0)*0.5;
+    vec3 sc=pal(clamp(sqrt(trap)*1.2,0.0,1.0));
+    col=sc*(0.15*ao+d1*sha+d2)+vec3(sp);
     col=mix(col,col*ao,0.4);
     col=mix(vec3(0.01,0.01,0.04),col,exp(-t*0.3));
   }
-
-  // Interior glow on near-miss rays (w2-interior-glow)
-  if(uGlowEnable!=0 && hit.w<0.5){
-    float glow=exp(-minApproach*uGlowStrength*25.0);
-    col+=uGlowColor*glow*0.85;
-  }
-
+  if(uGlowEnable!=0&&hit.w<0.5){col+=uGlowColor*exp(-minA*uGlowStrength*25.0)*0.85;}
+  if(uFogEnable!=0){col+=volumetricFog(ro,rd,pw,hit.w>0.5?hit.x:-1.0);}
   col=pow(clamp(col,0.0,1.0),vec3(0.4545));
   gl_FragColor=vec4(col,1.0);
 }
 `;
 
-// ── Accumulation blend shader ──────────────────────────────────────────────────
-const accumVS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
-const accumFS = `
-  uniform sampler2D tCurrent; uniform sampler2D tPrev; uniform float uWeight;
-  varying vec2 vUv;
-  void main(){ gl_FragColor=mix(texture2D(tPrev,vUv),texture2D(tCurrent,vUv),uWeight); }
-`;
-
-// ── Display (blit) shader ─────────────────────────────────────────────────────
-const blitFS = `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor=texture2D(tDiffuse,vUv); }`;
+// ── Accum / blit shaders ───────────────────────────────────────────────────────
+const accumFS=`uniform sampler2D tCurrent,tPrev;uniform float uWeight;varying vec2 vUv;void main(){gl_FragColor=mix(texture2D(tPrev,vUv),texture2D(tCurrent,vUv),uWeight);}`;
+const blitFS =`uniform sampler2D tDiffuse;varying vec2 vUv;void main(){gl_FragColor=texture2D(tDiffuse,vUv);}`;
 
 // ── Renderer ──────────────────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
+
+// w3-webxr: enable VR if supported
+if ('xr' in navigator) {
+  navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+    if (ok) {
+      renderer.xr.enabled = true;
+      const btn = VRButton.createButton(renderer);
+      btn.id = 'VRButton';
+      document.body.appendChild(btn);
+      toast('VR headset detected! Click "Enter VR" to explore in 3D.');
+    }
+  });
+}
 
 const scene  = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
@@ -362,28 +421,32 @@ const orthoCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.05;
-controls.minDistance = 1.2; controls.maxDistance = 6.0;
-controls.target.set(0, 0, 0);
+controls.minDistance = 1.2; controls.maxDistance = 6.0; controls.target.set(0,0,0);
 
-// ── Mandelbulb uniforms ───────────────────────────────────────────────────────
+// ── Uniforms ──────────────────────────────────────────────────────────────────
 const uniforms = {
-  uResolution:   { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-  uCameraPos:    { value: camera.position.clone() },
-  uCameraTarget: { value: new THREE.Vector3(0,0,0) },
-  uTime:         { value: 0.0 },
-  uPower:        { value: 8.0 },
-  uIters:        { value: 6 },
-  uMaxSteps:     { value: 80 },
-  uPalette:      { value: 0 },
-  uJitter:       { value: new THREE.Vector2(0,0) },
-  uAnimatePower: { value: 0 }, uAnimSpeed: { value: 0.5 }, uPowerMin: { value: 4.0 }, uPowerMax: { value: 10.0 },
-  uClipEnable:   { value: 0 }, uClipAxis:  { value: 0 }, uClipPos: { value: 0.0 },
-  uStarsEnabled: { value: 1 }, uStarDensity: { value: 0.6 },
-  uGlowEnable:   { value: 0 }, uGlowStrength: { value: 8.0 }, uGlowColor: { value: new THREE.Vector3(1.0, 0.5, 0.1) },
+  uResolution:  { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+  uCameraPos:   { value: camera.position.clone() },
+  uCameraTarget:{ value: new THREE.Vector3(0,0,0) },
+  uTime:        { value: 0.0 }, uPower: { value: 8.0 }, uIters: { value: 6 },
+  uMaxSteps:    { value: 80 },  uPalette: { value: 0 }, uJitter: { value: new THREE.Vector2(0,0) },
+  uAnimatePower:{ value: 0 }, uAnimSpeed:{ value: 0.5 }, uPowerMin:{ value: 4.0 }, uPowerMax:{ value: 10.0 },
+  uClipEnable:  { value: 0 },  uClipAxis: { value: 0 }, uClipPos:  { value: 0.0 },
+  uStarsEnabled:{ value: 1 }, uStarDensity:{ value: 0.6 },
+  uGlowEnable:  { value: 0 }, uGlowStrength:{ value: 8.0 }, uGlowColor:{ value: new THREE.Vector3(1.0,0.5,0.1) },
+  uFractalMode: { value: 0 }, uFractalBlend:{ value: 0.5 }, uJuliaC:{ value: new THREE.Vector3(0,0,0.38) },
+  uFogEnable:   { value: 0 }, uFogDensity:{ value: 3.0 }, uFogSteps:{ value: 8 },
+  uFogColor:    { value: new THREE.Vector3(0.1,0.3,1.0) },
 };
 
-const mandelMat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mandelMat));
+const mandelMat  = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms, depthTest:false, depthWrite:false });
+const mandelMesh = new THREE.Mesh(new THREE.PlaneGeometry(2,2), mandelMat);
+// Per-eye update for VR (w3-webxr)
+mandelMesh.onBeforeRender = (r, sc, cam) => {
+  uniforms.uCameraPos.value.copy(cam.position);
+  uniforms.uCameraTarget.value.copy(controls.target);
+};
+scene.add(mandelMesh);
 
 // ── Render targets ────────────────────────────────────────────────────────────
 const rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: THREE.HalfFloatType };
@@ -392,260 +455,241 @@ let rtCurrent  = new THREE.WebGLRenderTarget(W, H, rtOpts);
 let rtAccum    = new THREE.WebGLRenderTarget(W, H, rtOpts);
 let rtAccumTmp = new THREE.WebGLRenderTarget(W, H, rtOpts);
 
-// ── Accumulation scene ────────────────────────────────────────────────────────
-const accumUniforms = { tCurrent: { value: null }, tPrev: { value: null }, uWeight: { value: 1.0 } };
-const accumMat  = new THREE.ShaderMaterial({ uniforms: accumUniforms, vertexShader: accumVS, fragmentShader: accumFS, depthTest: false, depthWrite: false });
-const accumScene = new THREE.Scene();
-accumScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), accumMat));
+const accumUniforms = { tCurrent:{value:null}, tPrev:{value:null}, uWeight:{value:1.0} };
+const accumMat  = new THREE.ShaderMaterial({ uniforms:accumUniforms, vertexShader:VS, fragmentShader:accumFS, depthTest:false, depthWrite:false });
+const accumScene = new THREE.Scene(); accumScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), accumMat));
 
-// ── Blit scene (display a texture directly) ───────────────────────────────────
-const blitUniforms = { tDiffuse: { value: null } };
-const blitMat  = new THREE.ShaderMaterial({ uniforms: blitUniforms, vertexShader: accumVS, fragmentShader: blitFS, depthTest: false, depthWrite: false });
-const blitScene = new THREE.Scene();
-blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat));
+const blitUniforms = { tDiffuse:{value:null} };
+const blitMat  = new THREE.ShaderMaterial({ uniforms:blitUniforms, vertexShader:VS, fragmentShader:blitFS, depthTest:false, depthWrite:false });
+const blitScene = new THREE.Scene(); blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), blitMat));
 
 // ── Bloom composer ────────────────────────────────────────────────────────────
 const renderPass = new RenderPass(scene, camera);
-const bloomPass  = new UnrealBloomPass(new THREE.Vector2(W, H), 1.2, 0.5, 0.6);
+const bloomPass  = new UnrealBloomPass(new THREE.Vector2(W,H), 1.2, 0.5, 0.6);
 const outputPass = new OutputPass();
 const composer   = new EffectComposer(renderer);
-composer.addPass(renderPass);
-composer.addPass(bloomPass);
-composer.addPass(outputPass);
+composer.addPass(renderPass); composer.addPass(bloomPass); composer.addPass(outputPass);
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let bloomEnabled = false;
-let taaEnabled   = false;
-let frameCount   = 0;
+let bloomEnabled=false, taaEnabled=false, frameCount=0;
 const lastCamPos = camera.position.clone();
+function markDirty(){ frameCount=0; }
 
-function markDirty() { frameCount = 0; }
-
-// ── Glow colour presets ───────────────────────────────────────────────────────
-const glowColors = [
-  new THREE.Vector3(1.0, 0.5, 0.1),  // warm amber
-  new THREE.Vector3(0.1, 0.8, 1.0),  // cyan
-  new THREE.Vector3(0.7, 0.1, 1.0),  // purple
-  new THREE.Vector3(1.0, 1.0, 1.0),  // white
-  null, // match palette = computed each frame
-];
-
-// ── Toast ─────────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const glowColors=[new THREE.Vector3(1,0.5,0.1),new THREE.Vector3(0.1,0.8,1),new THREE.Vector3(0.7,0.1,1),new THREE.Vector3(1,1,1)];
+const fogColors =[new THREE.Vector3(0.1,0.3,1.0),new THREE.Vector3(1,0.5,0.1),new THREE.Vector3(0.1,0.8,0.3),new THREE.Vector3(0.8,0.9,1.0)];
 let toastTimer;
-function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2000); }
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2500);}
+function fmtNum(v){return Number.isInteger(v)?v:parseFloat(v).toFixed(2).replace(/\.?0+$/, '');}
 
-// ── UI helpers ────────────────────────────────────────────────────────────────
-function fmtNum(v){ return Number.isInteger(v) ? v : parseFloat(v).toFixed(2).replace(/\.?0+$/,''); }
-function bindSlider(id, valId, uKey, parse=parseFloat){
-  const el=document.getElementById(id), vl=document.getElementById(valId);
-  el.addEventListener('input',()=>{ const v=parse(el.value); uniforms[uKey].value=v; vl.textContent=fmtNum(v); markDirty(); saveHash(); });
+function bindSlider(id,valId,uKey,parse=parseFloat){
+  const el=document.getElementById(id),vl=document.getElementById(valId);
+  el.addEventListener('input',()=>{const v=parse(el.value);uniforms[uKey].value=v;vl.textContent=fmtNum(v);markDirty();saveHash();});
 }
-function bindCheckbox(id, subId, onTrue, onFalse){
-  const el=document.getElementById(id); const sub=subId?document.getElementById(subId):null;
-  el.addEventListener('change',()=>{ if(sub)sub.classList.toggle('hidden',!el.checked); el.checked?onTrue():onFalse(); markDirty(); });
+function bindCheckbox(id,subId,onT,onF){
+  const el=document.getElementById(id),sub=subId?document.getElementById(subId):null;
+  el.addEventListener('change',()=>{if(sub)sub.classList.toggle('hidden',!el.checked);el.checked?onT():onF();markDirty();});
   if(sub)sub.classList.toggle('hidden',!el.checked);
 }
 
+// Shape
 bindSlider('power','powerVal','uPower');
 bindSlider('iters','iterVal','uIters',parseInt);
 bindSlider('steps','stepsVal','uMaxSteps',parseInt);
 bindSlider('pMin','pMinVal','uPowerMin');
 bindSlider('pMax','pMaxVal','uPowerMax');
 bindSlider('animSpeed','animSpeedVal','uAnimSpeed');
-bindSlider('starDens','starDensVal','uStarDensity');
-bindSlider('clipPos','clipPosVal','uClipPos');
-bindSlider('glowStr','glowStrVal','uGlowStrength');
+bindCheckbox('animPower','animPowerSub',()=>{uniforms.uAnimatePower.value=1;},()=>{uniforms.uAnimatePower.value=0;});
 
-document.getElementById('palette').addEventListener('change',e=>{ uniforms.uPalette.value=parseInt(e.target.value); markDirty(); saveHash(); });
-document.getElementById('clipAxis').addEventListener('change',e=>{ uniforms.uClipAxis.value=parseInt(e.target.value); markDirty(); });
-document.getElementById('glowColor').addEventListener('change',e=>{
-  const idx=parseInt(e.target.value);
-  if(glowColors[idx])uniforms.uGlowColor.value.copy(glowColors[idx]);
+// Fractal type (w3-hybrid-fractal)
+const fractalModeEl = document.getElementById('fractalMode');
+const juliaSub = document.getElementById('juliaSub');
+const blendSub = document.getElementById('fractalBlendSub');
+fractalModeEl.addEventListener('change', () => {
+  const m = parseInt(fractalModeEl.value);
+  uniforms.uFractalMode.value = m;
+  juliaSub.classList.toggle('hidden', m !== 2 && m !== 4);
+  blendSub.classList.toggle('hidden', m < 3);
   markDirty();
 });
-document.getElementById('rotSpeed').addEventListener('input',e=>{
-  controls.autoRotateSpeed=parseFloat(e.target.value)*2;
-  document.getElementById('rotSpeedVal').textContent=e.target.value;
+blendSub.classList.toggle('hidden', true); // hide blend by default (mode=0)
+bindSlider('fractalBlend','fractalBlendVal','uFractalBlend');
+['juliaCx','juliaCy','juliaCz'].forEach((id,i)=>{
+  const vId=['juliaCxVal','juliaCyVal','juliaCzVal'][i];
+  const comp=['x','y','z'][i];
+  const el=document.getElementById(id),vl=document.getElementById(vId);
+  el.addEventListener('input',()=>{uniforms.uJuliaC.value[comp]=parseFloat(el.value);vl.textContent=fmtNum(parseFloat(el.value));markDirty();});
 });
 
-// Bloom controls
-bloomPass.threshold = 0.6; bloomPass.strength = 1.2; bloomPass.radius = 0.5;
-document.getElementById('bloomThresh').addEventListener('input',e=>{ bloomPass.threshold=parseFloat(e.target.value); document.getElementById('bloomThreshVal').textContent=fmtNum(parseFloat(e.target.value)); markDirty(); });
-document.getElementById('bloomStr').addEventListener('input',e=>{ bloomPass.strength=parseFloat(e.target.value); document.getElementById('bloomStrVal').textContent=fmtNum(parseFloat(e.target.value)); markDirty(); });
-document.getElementById('bloomRad').addEventListener('input',e=>{ bloomPass.radius=parseFloat(e.target.value); document.getElementById('bloomRadVal').textContent=fmtNum(parseFloat(e.target.value)); markDirty(); });
+// Bloom
+bindCheckbox('bloomEnable','bloomSub',()=>{bloomEnabled=true;},()=>{bloomEnabled=false;});
+document.getElementById('bloomThresh').addEventListener('input',e=>{bloomPass.threshold=parseFloat(e.target.value);document.getElementById('bloomThreshVal').textContent=fmtNum(parseFloat(e.target.value));markDirty();});
+document.getElementById('bloomStr').addEventListener('input',e=>{bloomPass.strength=parseFloat(e.target.value);document.getElementById('bloomStrVal').textContent=fmtNum(parseFloat(e.target.value));markDirty();});
+document.getElementById('bloomRad').addEventListener('input',e=>{bloomPass.radius=parseFloat(e.target.value);document.getElementById('bloomRadVal').textContent=fmtNum(parseFloat(e.target.value));markDirty();});
 
-bindCheckbox('animPower','animPowerSub',()=>{ uniforms.uAnimatePower.value=1; },()=>{ uniforms.uAnimatePower.value=0; });
-bindCheckbox('autoRotate','autoRotateSub',()=>{ controls.autoRotate=true; },()=>{ controls.autoRotate=false; });
-bindCheckbox('starsEnabled','starsSub',()=>{ uniforms.uStarsEnabled.value=1; },()=>{ uniforms.uStarsEnabled.value=0; });
-bindCheckbox('clipEnable','clipSub',()=>{ uniforms.uClipEnable.value=1; },()=>{ uniforms.uClipEnable.value=0; });
-bindCheckbox('bloomEnable','bloomSub',()=>{ bloomEnabled=true; },()=>{ bloomEnabled=false; });
-bindCheckbox('taaEnable',null,()=>{ taaEnabled=true; markDirty(); },()=>{ taaEnabled=false; markDirty(); document.getElementById('samplesDisplay').textContent=''; });
-bindCheckbox('glowEnable','glowSub',()=>{ uniforms.uGlowEnable.value=1; },()=>{ uniforms.uGlowEnable.value=0; });
+// TAA
+bindCheckbox('taaEnable',null,()=>{taaEnabled=true;markDirty();},()=>{taaEnabled=false;markDirty();document.getElementById('samplesDisplay').textContent='';});
 
-// ── Quality presets (w2-quality-toggle) ──────────────────────────────────────
+// Interior Glow
+bindCheckbox('glowEnable','glowSub',()=>{uniforms.uGlowEnable.value=1;},()=>{uniforms.uGlowEnable.value=0;});
+bindSlider('glowStr','glowStrVal','uGlowStrength');
+document.getElementById('glowColor').addEventListener('change',e=>{uniforms.uGlowColor.value.copy(glowColors[parseInt(e.target.value)]);markDirty();});
+
+// Atmosphere (w3-volumetric-fog)
+bindCheckbox('fogEnable','fogSub',()=>{uniforms.uFogEnable.value=1;},()=>{uniforms.uFogEnable.value=0;});
+bindSlider('fogDens','fogDensVal','uFogDensity');
+bindSlider('fogStepsEl','fogStepsVal','uFogSteps',parseInt);
+document.getElementById('fogColor').addEventListener('change',e=>{uniforms.uFogColor.value.copy(fogColors[parseInt(e.target.value)]);markDirty();});
+
+// View
+document.getElementById('palette').addEventListener('change',e=>{uniforms.uPalette.value=parseInt(e.target.value);markDirty();saveHash();});
+bindCheckbox('autoRotate','autoRotateSub',()=>{controls.autoRotate=true;},()=>{controls.autoRotate=false;});
+document.getElementById('rotSpeed').addEventListener('input',e=>{controls.autoRotateSpeed=parseFloat(e.target.value)*2;document.getElementById('rotSpeedVal').textContent=e.target.value;});
+
+// Scene
+bindSlider('starDens','starDensVal','uStarDensity');
+bindCheckbox('starsEnabled','starsSub',()=>{uniforms.uStarsEnabled.value=1;},()=>{uniforms.uStarsEnabled.value=0;});
+bindCheckbox('clipEnable','clipSub',()=>{uniforms.uClipEnable.value=1;},()=>{uniforms.uClipEnable.value=0;});
+bindSlider('clipPos','clipPosVal','uClipPos');
+document.getElementById('clipAxis').addEventListener('change',e=>{uniforms.uClipAxis.value=parseInt(e.target.value);markDirty();});
+
+// Quality presets
 function setQuality(preset){
   ['qLow','qMed','qHigh'].forEach(id=>document.getElementById(id).classList.remove('active'));
   document.getElementById(preset).classList.add('active');
   if(preset==='qLow'){
-    renderer.setPixelRatio(0.5); uniforms.uMaxSteps.value=40; document.getElementById('steps').value=40; document.getElementById('stepsVal').textContent=40;
-    document.getElementById('bloomEnable').checked=false; document.getElementById('bloomEnable').dispatchEvent(new Event('change'));
-    document.getElementById('taaEnable').checked=false; document.getElementById('taaEnable').dispatchEvent(new Event('change'));
+    renderer.setPixelRatio(0.5);uniforms.uMaxSteps.value=40;document.getElementById('steps').value=40;document.getElementById('stepsVal').textContent=40;
+    document.getElementById('bloomEnable').checked=false;document.getElementById('bloomEnable').dispatchEvent(new Event('change'));
+    document.getElementById('taaEnable').checked=false;document.getElementById('taaEnable').dispatchEvent(new Event('change'));
     toast('Quality: Low');
   } else if(preset==='qMed'){
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.0)); uniforms.uMaxSteps.value=80; document.getElementById('steps').value=80; document.getElementById('stepsVal').textContent=80;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.0));uniforms.uMaxSteps.value=80;document.getElementById('steps').value=80;document.getElementById('stepsVal').textContent=80;
     toast('Quality: Medium');
   } else {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5)); uniforms.uMaxSteps.value=140; document.getElementById('steps').value=140; document.getElementById('stepsVal').textContent=140;
-    document.getElementById('bloomEnable').checked=true; document.getElementById('bloomEnable').dispatchEvent(new Event('change'));
-    document.getElementById('taaEnable').checked=true; document.getElementById('taaEnable').dispatchEvent(new Event('change'));
-    toast('Quality: High — bloom + TAA enabled');
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));uniforms.uMaxSteps.value=140;document.getElementById('steps').value=140;document.getElementById('stepsVal').textContent=140;
+    document.getElementById('bloomEnable').checked=true;document.getElementById('bloomEnable').dispatchEvent(new Event('change'));
+    document.getElementById('taaEnable').checked=true;document.getElementById('taaEnable').dispatchEvent(new Event('change'));
+    toast('Quality: High — bloom + TAA on');
   }
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
-  markDirty();
+  renderer.setSize(window.innerWidth,window.innerHeight);uniforms.uResolution.value.set(window.innerWidth,window.innerHeight);markDirty();
 }
 document.getElementById('qLow').addEventListener('click',()=>setQuality('qLow'));
 document.getElementById('qMed').addEventListener('click',()=>setQuality('qMed'));
 document.getElementById('qHigh').addEventListener('click',()=>setQuality('qHigh'));
 
-// ── Screenshot ────────────────────────────────────────────────────────────────
-function takeScreenshot(){
-  // render one extra frame to ensure canvas is up to date
-  const url=renderer.domElement.toDataURL('image/png');
-  const a=document.createElement('a'); a.href=url; a.download=`mandelbulb-${Date.now()}.png`; a.click();
-  toast('Screenshot saved!');
-}
+// Screenshot
+function takeScreenshot(){const url=renderer.domElement.toDataURL('image/png');const a=document.createElement('a');a.href=url;a.download=`mandelbulb-${Date.now()}.png`;a.click();toast('Screenshot saved!');}
 document.getElementById('btnScreenshot').addEventListener('click',takeScreenshot);
 
-// ── URL hash state ────────────────────────────────────────────────────────────
+// URL hash
 let hashDebounce;
 function saveHash(){
-  clearTimeout(hashDebounce);
-  hashDebounce=setTimeout(()=>{
-    const pos=camera.position, r=pos.length(), th=Math.acos(pos.y/r), ph=Math.atan2(pos.z,pos.x);
-    history.replaceState(null,'','#'+[
-      'p'+uniforms.uPower.value,'i'+uniforms.uIters.value,'s'+uniforms.uMaxSteps.value,
-      'c'+uniforms.uPalette.value,'r'+r.toFixed(3),'th'+th.toFixed(4),'ph'+ph.toFixed(4)
-    ].join(','));
+  clearTimeout(hashDebounce);hashDebounce=setTimeout(()=>{
+    const pos=camera.position,r=pos.length(),th=Math.acos(pos.y/r),ph=Math.atan2(pos.z,pos.x);
+    history.replaceState(null,'','#'+['p'+uniforms.uPower.value,'i'+uniforms.uIters.value,'s'+uniforms.uMaxSteps.value,'c'+uniforms.uPalette.value,'r'+r.toFixed(3),'th'+th.toFixed(4),'ph'+ph.toFixed(4)].join(','));
   },400);
 }
 function loadHash(){
-  const hash=location.hash.slice(1); if(!hash)return;
-  const map={};
-  hash.split(',').forEach(tok=>{ const m=tok.match(/^([a-z]+)([-\d.]+)$/); if(m)map[m[1]]=parseFloat(m[2]); });
+  const hash=location.hash.slice(1);if(!hash)return;const map={};
+  hash.split(',').forEach(tok=>{const m=tok.match(/^([a-z]+)([-\d.]+)$/);if(m)map[m[1]]=parseFloat(m[2]);});
   if(map.p!==undefined){uniforms.uPower.value=map.p;document.getElementById('power').value=map.p;document.getElementById('powerVal').textContent=map.p;}
   if(map.i!==undefined){uniforms.uIters.value=map.i;document.getElementById('iters').value=map.i;document.getElementById('iterVal').textContent=map.i;}
   if(map.s!==undefined){uniforms.uMaxSteps.value=map.s;document.getElementById('steps').value=map.s;document.getElementById('stepsVal').textContent=map.s;}
   if(map.c!==undefined){uniforms.uPalette.value=map.c;document.getElementById('palette').value=map.c;}
-  if(map.r!==undefined&&map.th!==undefined&&map.ph!==undefined){
-    const r=map.r,th=map.th,ph=map.ph;
-    camera.position.set(r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph));
-    controls.update();
-  }
+  if(map.r!==undefined&&map.th!==undefined&&map.ph!==undefined){const r=map.r,th=map.th,ph=map.ph;camera.position.set(r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph));controls.update();}
 }
 loadHash();
-document.getElementById('btnCopyLink').addEventListener('click',()=>{ saveHash(); setTimeout(()=>{ navigator.clipboard.writeText(location.href).then(()=>toast('Link copied!')); },450); });
+document.getElementById('btnCopyLink').addEventListener('click',()=>{saveHash();setTimeout(()=>{navigator.clipboard.writeText(location.href).then(()=>toast('Link copied!'));},450);});
 
-// ── Keyboard shortcuts ────────────────────────────────────────────────────────
+// Keyboard
 window.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   switch(e.key.toLowerCase()){
-    case 'r': camera.position.set(0,0,2.8); controls.target.set(0,0,0); controls.update(); toast('Camera reset'); break;
-    case ' ': e.preventDefault(); { const cb=document.getElementById('animPower'); cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); toast(cb.checked?'Power anim ON':'Power anim OFF'); } break;
-    case 'c': { const sel=document.getElementById('palette'); sel.selectedIndex=(sel.selectedIndex+1)%sel.options.length; uniforms.uPalette.value=parseInt(sel.value); markDirty(); toast('Palette: '+sel.options[sel.selectedIndex].text); } break;
-    case 'f': !document.fullscreenElement?document.documentElement.requestFullscreen():document.exitFullscreen(); break;
-    case 's': takeScreenshot(); break;
-    case 't': { const cb=document.getElementById('taaEnable'); cb.checked=!cb.checked; cb.dispatchEvent(new Event('change')); toast(cb.checked?'TAA ON':'TAA OFF'); } break;
+    case 'r':camera.position.set(0,0,2.8);controls.target.set(0,0,0);controls.update();toast('Camera reset');break;
+    case ' ':e.preventDefault();{const cb=document.getElementById('animPower');cb.checked=!cb.checked;cb.dispatchEvent(new Event('change'));toast(cb.checked?'Power anim ON':'Power anim OFF');}break;
+    case 'c':{const sel=document.getElementById('palette');sel.selectedIndex=(sel.selectedIndex+1)%sel.options.length;uniforms.uPalette.value=parseInt(sel.value);markDirty();toast('Palette: '+sel.options[sel.selectedIndex].text);}break;
+    case 'f':!document.fullscreenElement?document.documentElement.requestFullscreen():document.exitFullscreen();break;
+    case 's':takeScreenshot();break;
+    case 't':{const cb=document.getElementById('taaEnable');cb.checked=!cb.checked;cb.dispatchEvent(new Event('change'));toast(cb.checked?'TAA ON':'TAA OFF');}break;
   }
 });
 
-// ── Resize ────────────────────────────────────────────────────────────────────
+// Resize
 window.addEventListener('resize',()=>{
-  W=window.innerWidth; H=window.innerHeight;
-  renderer.setSize(W,H);
-  uniforms.uResolution.value.set(W,H);
-  camera.aspect=W/H; camera.updateProjectionMatrix();
-  rtCurrent.setSize(W,H); rtAccum.setSize(W,H); rtAccumTmp.setSize(W,H);
-  composer.setSize(W,H); bloomPass.resolution.set(W,H);
+  W=window.innerWidth;H=window.innerHeight;
+  renderer.setSize(W,H);uniforms.uResolution.value.set(W,H);
+  camera.aspect=W/H;camera.updateProjectionMatrix();
+  rtCurrent.setSize(W,H);rtAccum.setSize(W,H);rtAccumTmp.setSize(W,H);
+  composer.setSize(W,H);bloomPass.resolution.set(W,H);
   markDirty();
 });
 
-// ── Render pipeline ───────────────────────────────────────────────────────────
+// ── Render loop ───────────────────────────────────────────────────────────────
 const clock = new THREE.Clock();
 const samplesEl = document.getElementById('samplesDisplay');
 
 function renderFrame(){
   controls.update();
   uniforms.uTime.value = clock.getElapsedTime();
+  // Camera uniform is also updated per-eye via onBeforeRender; update here for non-VR path
   uniforms.uCameraPos.value.copy(camera.position);
   uniforms.uCameraTarget.value.copy(controls.target);
 
-  // Dirty detection
   if(!lastCamPos.equals(camera.position)){ markDirty(); lastCamPos.copy(camera.position); }
 
-  if(taaEnabled){
+  // Skip TAA in VR (camera moves with head)
+  const vrActive = renderer.xr.isPresenting;
+
+  if(taaEnabled && !vrActive){
     frameCount++;
     uniforms.uJitter.value.set((Math.random()-0.5)*2,(Math.random()-0.5)*2);
-
-    // Render Mandelbulb to rtCurrent
     renderer.setRenderTarget(rtCurrent);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
-
     // Blend into accumulator
-    const w = 1.0 / frameCount;
-    accumUniforms.tCurrent.value = rtCurrent.texture;
-    accumUniforms.tPrev.value    = rtAccum.texture;
-    accumUniforms.uWeight.value  = w;
+    accumUniforms.tCurrent.value=rtCurrent.texture;
+    accumUniforms.tPrev.value=rtAccum.texture;
+    accumUniforms.uWeight.value=1.0/frameCount;
     renderer.setRenderTarget(rtAccumTmp);
-    renderer.render(accumScene, orthoCamera);
+    renderer.render(accumScene,orthoCamera);
     renderer.setRenderTarget(null);
-    // Swap
-    const tmp=rtAccum; rtAccum=rtAccumTmp; rtAccumTmp=tmp;
-
-    samplesEl.textContent = `Samples: ${frameCount}`;
-
+    const tmp=rtAccum;rtAccum=rtAccumTmp;rtAccumTmp=tmp;
+    samplesEl.textContent=`Samples: ${frameCount}`;
     if(bloomEnabled){
-      // Use blit scene to feed accumulator into bloom composer's RenderPass
-      blitUniforms.tDiffuse.value = rtAccum.texture;
-      renderPass.scene  = blitScene;
-      renderPass.camera = orthoCamera;
+      blitUniforms.tDiffuse.value=rtAccum.texture;
+      renderPass.scene=blitScene;renderPass.camera=orthoCamera;
       composer.render();
-      renderPass.scene  = scene;
-      renderPass.camera = camera;
+      renderPass.scene=scene;renderPass.camera=camera;
     } else {
-      // Display accumulator directly
-      blitUniforms.tDiffuse.value = rtAccum.texture;
-      renderer.render(blitScene, orthoCamera);
+      blitUniforms.tDiffuse.value=rtAccum.texture;
+      renderer.render(blitScene,orthoCamera);
     }
   } else {
     uniforms.uJitter.value.set(0,0);
-    samplesEl.textContent = '';
-    if(bloomEnabled){
-      composer.render();
-    } else {
-      renderer.render(scene, camera);
-    }
+    samplesEl.textContent='';
+    if(bloomEnabled){ composer.render(); }
+    else { renderer.render(scene,camera); }
   }
 
   saveHash();
 }
 
-// ── Boot ──────────────────────────────────────────────────────────────────────
-let firstFrame=true;
-function start(){
-  requestAnimationFrame(start);
+// Use setAnimationLoop for VR compatibility (w3-webxr)
+renderer.setAnimationLoop(renderFrame);
+
+// Hide loading on first rendered frame
+let loaded=false;
+const origRender=renderFrame;
+renderer.setAnimationLoop(function loop(){
   renderFrame();
-  if(firstFrame){
-    firstFrame=false;
+  if(!loaded){
+    loaded=true;
     const ld=document.getElementById('loading');
     ld.classList.add('hidden');
     setTimeout(()=>ld.remove(),700);
-    cancelAnimationFrame(startHandle);
-    (function loop(){ requestAnimationFrame(loop); renderFrame(); })();
+    renderer.setAnimationLoop(renderFrame);
   }
-}
-let startHandle=requestAnimationFrame(start);
+});
 </script>
 </body>
 </html>
